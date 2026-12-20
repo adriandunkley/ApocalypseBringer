@@ -1,0 +1,26 @@
+name: Benchmark checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run public tests and grade exported sample
+        env:
+          APOCALYPSE_EXHAUSTIVE: ${{ matrix.python == '3.12' && '1' || '0' }}
+        run: python -m unittest discover -s tests -v
+      - name: Check paired execution and advisory panel
+        run: |
+          python -m apocalypsebringer run
+          python -m apocalypsebringer run --policy consensus --advisers guardian majority
